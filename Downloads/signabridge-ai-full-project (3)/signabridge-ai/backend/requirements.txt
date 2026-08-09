@@ -1,0 +1,34 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+pydantic==2.10.3
+pydantic-settings==2.6.1
+sqlalchemy==2.0.36
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+alembic==1.14.0
+redis==5.2.1
+python-jose[cryptography]==3.3.0
+bcrypt==4.2.1
+python-multipart==0.0.20
+websockets==14.1
+opencv-python-headless==4.10.0.84
+mediapipe==0.10.18
+numpy==1.26.4
+onnxruntime==1.20.1
+python-dotenv==1.0.1
+email-validator==2.2.0
+pytest==8.3.4
+pytest-asyncio==0.24.0
+httpx==0.28.1
+aiosqlite==0.20.0
+
+# NOT included here: torch, transformers, mlflow, tensorboard.
+# - mlflow/tensorboard/slowapi/tenacity were never actually imported anywhere
+#   in app/ -- pure bloat that was making pip's dependency resolver backtrack
+#   through hundreds of releases (hours-long Docker builds).
+# - torch + transformers are only used by the OPTIONAL fine-tuned
+#   sequence_recognizer path (app/ai/models/sequence_recognizer.py), which
+#   falls back to a fast rule-based gloss-joiner when they're absent. Add
+#   them back (`pip install torch transformers`) only if/when you activate a
+#   real HuggingFace seq2seq model for that stage -- expect a much bigger,
+#   slower image if you do.

@@ -1,0 +1,9 @@
+data/
+checkpoints/
+exports/
+runs/
+mlruns/
+.venv/
+__pycache__/
+*.pyc
+*.log

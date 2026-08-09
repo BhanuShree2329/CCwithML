@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+*.db
+storage/datasets/*
+storage/models/*
+storage/media/*
+!storage/datasets/.gitkeep
+!storage/models/.gitkeep
+!storage/media/.gitkeep
+mlruns/*
+!mlruns/.gitkeep
+.pytest_cache/
+*.egg-info/

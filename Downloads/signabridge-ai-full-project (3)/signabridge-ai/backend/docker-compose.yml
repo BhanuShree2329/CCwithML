@@ -1,0 +1,74 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-signabridge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-signabridge_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-signabridge}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-signabridge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-signabridge}:${POSTGRES_PASSWORD:-signabridge_pass}@db:5432/${POSTGRES_DB:-signabridge}
+      REDIS_URL: redis://redis:6379/0
+      MLFLOW_TRACKING_URI: file:/app/mlruns
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./storage:/app/storage
+      - ./mlruns:/app/mlruns
+    command: >
+      sh -c "PYTHONPATH=/app python -m scripts.wait_for_db &&
+        PYTHONPATH=/app alembic upgrade head &&
+        PYTHONPATH=/app python -m scripts.seed_admin &&
+        PYTHONPATH=/app uvicorn app.main:app --host 0.0.0.0 --port 8000"
+  mlflow:
+    image: python:3.12-slim
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./mlruns:/app/mlruns
+    command: >
+      sh -c "pip install --no-cache-dir mlflow==2.18.0 &&
+      mlflow server --backend-store-uri file:/app/mlruns --host 0.0.0.0 --port 5000"
+    ports:
+      - "5000:5000"
+
+volumes:
+  postgres_data:
+  redis_data:
